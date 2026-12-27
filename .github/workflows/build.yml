@@ -1,0 +1,30 @@
+name: Build Demo
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: xcode-27
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: Dolos311/Terminus
+          ref: 50c19947c8d5595334ec4a3040e58575ebe8d0ad
+      - name: Build Demo
+        run: |
+          xcodebuild -project demo/Demo.xcodeproj -target Demo \
+            -configuration Release -sdk iphoneos \
+            SYMROOT="$RUNNER_TEMP/out" \
+            CODE_SIGNING_ALLOWED=NO build
+      - name: Package IPA
+        run: |
+          cd "$RUNNER_TEMP"
+          mkdir Payload
+          cp -R out/Release-iphoneos/Demo.app Payload/
+          zip -qr Demo-unsigned.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: demo-ipa
+          path: ${{ runner.temp }}/Demo-unsigned.ipa
